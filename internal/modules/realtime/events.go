@@ -17,7 +17,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// Events (phase 4). With TG_EVENTS=1 the server keeps its connection open,
+// Events. With TG_EVENTS=1 the server keeps its connection open,
 // receives Telegram updates and records new messages in a bounded in-memory
 // log. Only ids, senders and flags are kept, never message text, and nothing
 // is written to disk. Broadcast channels and blocked chats are not recorded.
@@ -54,7 +54,7 @@ type eventLog struct {
 	head int64 // seq of the newest event; 0 before the first
 	boot string
 	wake chan struct{}
-	// onMessage is called for every recorded incoming event (bursts, phase 4.2).
+	// onMessage is called for every recorded incoming event (bursts).
 	onMessage func(Event)
 }
 

@@ -13,7 +13,7 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// tg_press_inline_button (phase 3.6). A bot button can confirm an order, a
+// tg_press_inline_button. A bot button can confirm an order, a
 // payment or a vote, so pressing is destructive. Only callback buttons are
 // pressed; links are returned, never opened, and buttons that need the 2FA
 // password are refused.

@@ -1,15 +1,14 @@
 package kernel
 
 import (
-	"context"
 	"errors"
 	"fmt"
 	"reflect"
 	"time"
 
 	"github.com/chaindead/telegram-mcp/internal/contracts"
-	"github.com/chaindead/telegram-mcp/internal/platform/eventbus"
 	mcp "github.com/metoro-io/mcp-golang"
+	"github.com/rs/zerolog/log"
 )
 
 // Tier says how much a tool can change.
@@ -66,7 +65,7 @@ var ErrNotConfirmed = errors.New("refused: destructive action needs confirm=true
 
 // NewTool wraps fn with the tier checks shared by every tool: destructive tools
 // need confirm=true, and write/destructive calls are published as
-// contracts.ToolInvoked (the audit module records them).
+// to the audit module (Client.Audit).
 func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (*mcp.ToolResponse, error)) Tool {
 	if tier == TierDestructive {
 		var zero T
@@ -92,7 +91,7 @@ func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (
 		}
 
 		if tier != TierRead && c != nil {
-			eventbus.Publish(context.Background(), c.Bus, contracts.ToolInvoked{
+			c.recordToolCall(contracts.ToolCall{
 				Tool: name, Tier: tier.String(), Args: args, Err: err, At: time.Now(),
 			})
 		}
@@ -109,4 +108,18 @@ func NewTool[T any](c *Client, name, description string, tier Tier, fn func(T) (
 		}
 	}
 	return Tool{Name: name, Description: description, Tier: tier, Handler: handler, WithAccount: withAccount}
+}
+
+// recordToolCall hands a finished call to the audit module. A failing audit
+// never fails the tool call: a panic is logged and dropped.
+func (c *Client) recordToolCall(call contracts.ToolCall) {
+	if c.Audit == nil {
+		return
+	}
+	defer func() {
+		if r := recover(); r != nil {
+			log.Error().Interface("panic", r).Str("tool", call.Tool).Msg("audit")
+		}
+	}()
+	c.Audit.RecordToolCall(call)
 }

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 )
 
 // SendPolicy controls real message sending. The zero value disables it.
@@ -52,7 +54,7 @@ func NewSendLog(db *sql.DB, account string) (*sendLog, error) {
 	if db == nil {
 		return l, nil
 	}
-	if err := EnsureAccountTables(db); err != nil {
+	if err := store.EnsureAccountTables(db); err != nil {
 		return nil, err
 	}
 

@@ -15,7 +15,7 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Destructive member and admin tools (phase 3.2b). They change what other
+// Destructive member and admin tools. They change what other
 // people can do, so each needs confirm=true and is hidden by default.
 
 const maxInvitesPerCall = 20
@@ -31,7 +31,7 @@ func setBoolFields(ptr any, names []string) error {
 	var known []string
 	for i := 0; i < rv.NumField(); i++ {
 		if f := rv.Field(i); f.Kind() == reflect.Bool {
-			n := kernel.Snake(rv.Type().Field(i).Name)
+			n := Snake(rv.Type().Field(i).Name)
 			byName[n] = f
 			known = append(known, n)
 		}

@@ -10,42 +10,93 @@ import (
 	"testing"
 )
 
-const modulePath = "github.com/chaindead/telegram-mcp/internal/"
+const modulePath = "github.com/chaindead/telegram-mcp/"
 
-// The module boundaries hold: modules reach each other only over the event
-// bus, and the kernel knows no module.
+// layer reports the layer of a package path relative to the repository root,
+// such as "modules/chats", "kernel", "platform/store" or "cmd".
+func layer(pkg string) string {
+	pkg = strings.TrimPrefix(pkg, "internal/")
+	switch {
+	case strings.HasPrefix(pkg, "modules/"):
+		return "modules/" + strings.SplitN(strings.TrimPrefix(pkg, "modules/"), "/", 2)[0]
+	case pkg == "kernel" || strings.HasPrefix(pkg, "kernel/"):
+		return "kernel"
+	case strings.HasPrefix(pkg, "platform/"):
+		return "platform"
+	case strings.HasPrefix(pkg, "cmd/"):
+		return "cmd"
+	}
+	return pkg
+}
+
+// allowed says which layers a layer may import. A module may never import
+// another module: modules reach each other only through the interfaces in
+// internal/contracts, wired by this package (internal/app).
+var allowed = map[string]func(to string) bool{
+	"contracts": func(string) bool { return false },
+	"platform":  func(to string) bool { return to == "platform" },
+	"kernel":    func(to string) bool { return to == "kernel" || to == "contracts" || to == "platform" },
+	"module": func(to string) bool {
+		return to == "kernel" || to == "contracts" || to == "platform"
+	},
+	"app":     func(to string) bool { return to != "command" && to != "cmd" },
+	"command": func(to string) bool { return to == "app" || to == "kernel" || to == "contracts" || to == "platform" },
+	"cmd":     func(to string) bool { return to == "command" || to == "kernel" || to == "platform" },
+}
+
+// The layers depend on each other only in the allowed directions.
 func TestModuleBoundaries(t *testing.T) {
-	check := func(dir string, allowed func(imp string) bool) {
-		t.Helper()
-		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
-		if err != nil || len(files) == 0 {
-			t.Fatalf("%s: no files (%v)", dir, err)
+	root := filepath.Join("..", "..")
+	err := filepath.WalkDir(root, func(path string, d os.DirEntry, err error) error {
+		if err != nil {
+			return err
 		}
-		for _, f := range files {
-			af, err := parser.ParseFile(token.NewFileSet(), f, nil, parser.ImportsOnly)
-			if err != nil {
-				t.Fatal(err)
+		if d.IsDir() {
+			if name := d.Name(); name != "." && name != ".." && (strings.HasPrefix(name, ".") || name == "data" || name == "docs" || name == "bin") {
+				return filepath.SkipDir
 			}
-			for _, is := range af.Imports {
-				imp, _ := strconv.Unquote(is.Path.Value)
-				if strings.HasPrefix(imp, modulePath) && !allowed(strings.TrimPrefix(imp, modulePath)) {
-					t.Errorf("%s imports %s", f, imp)
+			return nil
+		}
+		if !strings.HasSuffix(path, ".go") {
+			return nil
+		}
+		rel, _ := filepath.Rel(root, filepath.Dir(path))
+		from := layer(filepath.ToSlash(rel))
+		rule := from
+		if strings.HasPrefix(from, "modules/") {
+			rule = "module"
+		}
+		check, ok := allowed[rule]
+		if !ok {
+			t.Errorf("%s: package in no known layer (%s)", path, from)
+			return nil
+		}
+		af, err := parser.ParseFile(token.NewFileSet(), path, nil, parser.ImportsOnly)
+		if err != nil {
+			return err
+		}
+		for _, is := range af.Imports {
+			imp, _ := strconv.Unquote(is.Path.Value)
+			if !strings.HasPrefix(imp, modulePath) {
+				continue
+			}
+			to := layer(strings.TrimPrefix(imp, modulePath))
+			if to == from {
+				continue
+			}
+			if strings.HasPrefix(to, "modules/") {
+				to = "modules"
+				if from == "app" {
+					continue
 				}
 			}
+			if !check(to) {
+				t.Errorf("%s (%s) must not import %s", path, from, imp)
+			}
 		}
-	}
-
-	shared := func(imp string) bool {
-		return imp == "kernel" || imp == "kernel/kerneltest" || imp == "contracts" || imp == "platform/eventbus"
-	}
-	modules, err := os.ReadDir("../modules")
+		return nil
+	})
 	if err != nil {
 		t.Fatal(err)
 	}
-	for _, m := range modules {
-		check(filepath.Join("../modules", m.Name()), shared)
-	}
-	check("../kernel", func(imp string) bool { return imp == "contracts" || imp == "platform/eventbus" })
-	check("../contracts", func(string) bool { return false })
-	check("../platform/eventbus", func(string) bool { return false })
 }

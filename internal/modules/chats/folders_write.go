@@ -14,8 +14,8 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Folder write tools (phase 2.4). Deleting a folder is destructive and
-// belongs to phase 3.
+// Folder write tools. Deleting a folder is destructive and is
+// hidden by default.
 
 const maxFolderTitle = 12
 

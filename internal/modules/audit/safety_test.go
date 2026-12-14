@@ -8,7 +8,7 @@ import (
 	"testing"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
-	"github.com/chaindead/telegram-mcp/internal/platform/eventbus"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
@@ -24,17 +24,18 @@ type writeArgs struct {
 
 // Tool calls reach the audit log over the event bus.
 func TestAuditRecordsWritesWithoutText(t *testing.T) {
-	s, err := kernel.OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
+	s, err := store.OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
-	c := &kernel.Client{Bus: eventbus.New()}
-	m, err := New(s.DB, kernel.DefaultAccount, c.Bus)
+	c := &kernel.Client{}
+	m, err := New(s.DB, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
+	c.Audit = m
 	audit := m.Log()
 
 	ok := func(writeArgs) (*mcp.ToolResponse, error) {

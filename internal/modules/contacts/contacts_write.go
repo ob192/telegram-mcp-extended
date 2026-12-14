@@ -12,13 +12,14 @@ import (
 	"time"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgerr"
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Contact write tools and local contact aliases (phase 2.4).
+// Contact write tools and local contact aliases.
 
 // ---- tg_add_contact ----
 
@@ -151,7 +152,7 @@ func newAliasStore(db *sql.DB, account string) (*AliasStore, error) {
 	if db == nil {
 		return s, nil
 	}
-	if err := kernel.EnsureAccountTables(db); err != nil {
+	if err := store.EnsureAccountTables(db); err != nil {
 		return nil, err
 	}
 	rows, err := db.Query(`SELECT alias, chat, title, added_at FROM contact_aliases WHERE account = ?`, account)

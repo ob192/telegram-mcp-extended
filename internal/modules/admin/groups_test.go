@@ -4,7 +4,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/chaindead/telegram-mcp/internal/kernel"
 	"github.com/chaindead/telegram-mcp/internal/kernel/kerneltest"
 	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgerr"
@@ -12,7 +11,7 @@ import (
 
 func TestSnake(t *testing.T) {
 	for in, want := range map[string]string{"ViewMessages": "view_messages", "ChangeTitle": "change_title", "SendGifs": "send_gifs", "PrevValue": "prev_value", "ToggleNoForwards": "toggle_no_forwards"} {
-		if got := kernel.Snake(in); got != want {
+		if got := Snake(in); got != want {
 			t.Errorf("%s: %s", in, got)
 		}
 	}
@@ -118,7 +117,7 @@ func TestGetMemberAdminStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := kerneltest.Decode[kernel.Participant](t, rsp.Content[0].TextContent.Text); got.Role != "creator" || got.Rank != "owner" {
+	if got := kerneltest.Decode[Participant](t, rsp.Content[0].TextContent.Text); got.Role != "creator" || got.Rank != "owner" {
 		t.Fatalf("%+v", got)
 	}
 
@@ -128,7 +127,7 @@ func TestGetMemberAdminStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := kerneltest.Decode[kernel.Participant](t, rsp.Content[0].TextContent.Text); got.Role != "not-participant" {
+	if got := kerneltest.Decode[Participant](t, rsp.Content[0].TextContent.Text); got.Role != "not-participant" {
 		t.Fatalf("%+v", got)
 	}
 
@@ -138,7 +137,7 @@ func TestGetMemberAdminStatus(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := kerneltest.Decode[kernel.Participant](t, rsp.Content[0].TextContent.Text); got.Role != "creator" || got.User.ChatID != 9 {
+	if got := kerneltest.Decode[Participant](t, rsp.Content[0].TextContent.Text); got.Role != "creator" || got.User.ChatID != 9 {
 		t.Fatalf("%+v", got)
 	}
 }

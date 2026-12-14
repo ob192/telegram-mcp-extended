@@ -6,7 +6,7 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 )
 
 // Phone lookups (contacts.resolvePhone) are the lookups Telegram watches most
@@ -30,7 +30,7 @@ func newPhoneCap(db *sql.DB, account string, perDay int) (*phoneCap, error) {
 	if db == nil {
 		return p, nil
 	}
-	if err := kernel.EnsureAccountTables(db); err != nil {
+	if err := store.EnsureAccountTables(db); err != nil {
 		return nil, err
 	}
 	rows, err := db.Query(`SELECT at FROM phone_lookups WHERE account = ? AND at >= ?`, account, p.now().Add(-24*time.Hour).Unix())

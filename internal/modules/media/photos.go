@@ -26,7 +26,7 @@ import (
 	_ "golang.org/x/image/webp"
 )
 
-// Photo and preview tools (phase 5.2). They show pictures to the assistant as
+// Photo and preview tools. They show pictures to the assistant as
 // image content; nothing is written to disk.
 
 const (

@@ -14,7 +14,7 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Destructive profile and privacy tools (phase 3.4). They change the user's
+// Destructive profile and privacy tools. They change the user's
 // own account as everyone sees it, so each needs confirm=true and is hidden
 // by default. bots.setBotCommands is left out: it works only for bot accounts.
 

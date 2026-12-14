@@ -5,12 +5,11 @@ import (
 	"testing"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
-	"github.com/chaindead/telegram-mcp/internal/platform/eventbus"
 )
 
 func sendingAccount(t *testing.T, bot *kernel.BotLogin) *Account {
 	t.Helper()
-	kc := &kernel.Client{Bus: eventbus.New(), Bot: bot}
+	kc := &kernel.Client{Bot: bot}
 	kc.SetSendPolicy(kernel.SendPolicy{Enabled: true})
 	a, err := NewAccount(kc)
 	if err != nil {

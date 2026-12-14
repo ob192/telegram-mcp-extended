@@ -10,7 +10,7 @@ builds:
     goarch:
       - amd64
       - arm64
-    main: .
+    main: ./cmd/telegram-mcp
     binary: telegram-mcp
     ldflags:
       - -s -w

@@ -7,6 +7,7 @@ import (
 	"time"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/tg"
 )
 
@@ -54,19 +55,19 @@ func TestSendLogLimits(t *testing.T) {
 }
 
 func TestSendLogPersists(t *testing.T) {
-	s, err := kernel.OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
+	s, err := store.OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
-	l, err := kernel.NewSendLog(s.DB, kernel.DefaultAccount)
+	l, err := kernel.NewSendLog(s.DB, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
 	l.Record("user:1", kernel.TextHash("x"), 10, false)
 
-	reloaded, err := kernel.NewSendLog(s.DB, kernel.DefaultAccount)
+	reloaded, err := kernel.NewSendLog(s.DB, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}

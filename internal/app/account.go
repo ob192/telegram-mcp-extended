@@ -38,9 +38,9 @@ type Account struct {
 }
 
 // NewAccount builds the modules of one account on top of its kernel and
-// wires them to the kernel's event bus.
+// wires the module APIs the kernel calls (contracts.Audit, contracts.Contacts).
 func NewAccount(c *kernel.Client) (*Account, error) {
-	aud, err := audit.New(c.DB(), c.AccountLabel, c.Bus)
+	aud, err := audit.New(c.DB(), c.AccountLabel)
 	if err != nil {
 		return nil, fmt.Errorf("audit: %w", err)
 	}
@@ -48,6 +48,8 @@ func NewAccount(c *kernel.Client) (*Account, error) {
 	if err != nil {
 		return nil, fmt.Errorf("contacts: %w", err)
 	}
+	// The kernel calls back into these modules through their APIs.
+	c.Audit, c.Contacts = aud, con
 	return &Account{
 		Label:     c.AccountLabel,
 		Kernel:    c,

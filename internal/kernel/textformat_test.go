@@ -37,3 +37,17 @@ func TestFormatText(t *testing.T) {
 		t.Fatalf("known mention: %v", ents)
 	}
 }
+
+func TestFormatTextMarkdown(t *testing.T) {
+	c := &Client{}
+	text, ents, err := c.FormatText("**Sale** today, [see](https://ex.com)", "markdown")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if text != "Sale today, see" || len(ents) != 2 {
+		t.Fatalf("%q %v", text, ents)
+	}
+	if _, ok := ents[0].(*tg.MessageEntityBold); !ok {
+		t.Fatalf("bold: %#v", ents[0])
+	}
+}

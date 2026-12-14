@@ -14,7 +14,7 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Destructive chat management tools (phase 3.2a): create, leave, upgrade
+// Destructive chat management tools: create, leave, upgrade
 // and edit chats. Every tool needs confirm=true and is hidden by default.
 
 const (

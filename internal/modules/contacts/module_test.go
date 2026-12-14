@@ -15,5 +15,6 @@ func newMockClient(t *testing.T) (*Module, *tgmock.Mock) {
 	if err != nil {
 		t.Fatal(err)
 	}
+	c.Contacts = mod // as internal/app wires it
 	return mod, mock
 }
