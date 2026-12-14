@@ -15,7 +15,7 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Invite link tools (phase 3.2c). Creating a link and joining by link are
+// Invite link tools. Creating a link and joining by link are
 // destructive: a new link lets strangers in, and joining is visible.
 
 var inviteHashPattern = regexp.MustCompile(`^(?:(?:https?://)?(?:t\.me|telegram\.me|telegram\.dog)/(?:\+|joinchat/)|\+)?([A-Za-z0-9_-]{8,})/?$`)

@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/tg"
 )
 
@@ -37,13 +38,13 @@ func TestDialogsOffsetRoundTrip(t *testing.T) {
 }
 
 func TestPeerCachePersists(t *testing.T) {
-	s, err := OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
+	s, err := store.OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
 
-	cache, err := NewPeerCache(s.DB, DefaultAccount)
+	cache, err := NewPeerCache(s.DB, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -59,7 +60,7 @@ func TestPeerCachePersists(t *testing.T) {
 		},
 	)
 
-	reloaded, err := NewPeerCache(s.DB, DefaultAccount)
+	reloaded, err := NewPeerCache(s.DB, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}

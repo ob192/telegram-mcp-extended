@@ -6,6 +6,7 @@ import (
 	"strings"
 	"unicode/utf8"
 
+	"github.com/chaindead/telegram-mcp/internal/platform/markdown"
 	"github.com/gotd/td/telegram/message/entity"
 	"github.com/gotd/td/telegram/message/html"
 	"github.com/gotd/td/tg"
@@ -14,13 +15,13 @@ import (
 // FormatText turns text in the given format into plain text plus Telegram
 // formatting entities. "html" accepts Telegram's HTML subset: <b>, <i>, <u>,
 // <s>, <a href>, <code>, <pre>, <blockquote>, <tg-spoiler>. "markdown" is
-// everyday Markdown (see MarkdownToHTML).
+// everyday Markdown (see markdown.ToHTML).
 func (c *Client) FormatText(text, format string) (string, []tg.MessageEntityClass, error) {
 	switch strings.ToLower(strings.TrimSpace(format)) {
 	case "", "plain":
 		return text, nil, nil
 	case "markdown", "md":
-		return c.FormatText(MarkdownToHTML(text), "html")
+		return c.FormatText(markdown.ToHTML(text), "html")
 	case "html":
 		var b entity.Builder
 		err := html.HTML(strings.NewReader(text), &b, html.Options{UserResolver: c.mentionResolver})
@@ -49,4 +50,11 @@ func CheckLength(what, text string, max int) error {
 		return fmt.Errorf("%s is %d characters (without formatting); Telegram allows %d", what, n, max)
 	}
 	return nil
+}
+
+// FormatNames lists the text formats the send tools accept.
+const FormatNames = "plain, markdown or html"
+
+func unknownFormat(format string) error {
+	return fmt.Errorf("format %q: use %s", format, FormatNames)
 }

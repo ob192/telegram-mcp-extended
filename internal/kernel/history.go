@@ -93,7 +93,7 @@ func GetMessagesByID(ctx context.Context, api *tg.Client, peer tg.InputPeerClass
 	return out, e, nil
 }
 
-// Destructive message tools (phase 3.1). All of them need confirm=true, are
+// Destructive message tools. All of them need confirm=true, are
 // hidden unless TG_EXPOSED_TOOLS exposes them, and are audit logged.
 
 const MaxHistoryRounds = 50

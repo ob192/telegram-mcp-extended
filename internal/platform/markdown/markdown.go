@@ -1,14 +1,13 @@
-package kernel
+package markdown
 
 import (
-	"fmt"
 	"html"
 	"regexp"
 	"strconv"
 	"strings"
 )
 
-// MarkdownToHTML turns everyday Markdown, the way people and models write
+// ToHTML turns everyday Markdown, the way people and models write
 // it, into Telegram's HTML subset. Telegram's own MarkdownV2 makes you
 // escape every . - ! ( ), which is easy to get wrong; this does not.
 //
@@ -18,7 +17,7 @@ import (
 //
 // Underscores inside words (snake_case) stay as they are. Telegram has no
 // headings, tables or images; those stay plain text.
-func MarkdownToHTML(md string) string {
+func ToHTML(md string) string {
 	lines := strings.Split(strings.ReplaceAll(md, "\r\n", "\n"), "\n")
 	var out []string
 	var quote []string
@@ -143,11 +142,4 @@ func replaceAllRepeat(re *regexp.Regexp, s, repl string) string {
 func mdSafeURL(u string) bool {
 	l := strings.ToLower(u)
 	return strings.HasPrefix(l, "https://") || strings.HasPrefix(l, "http://") || strings.HasPrefix(l, "tg://") || strings.HasPrefix(l, "mailto:")
-}
-
-// FormatNames lists the text formats the send tools accept.
-const FormatNames = "plain, markdown or html"
-
-func unknownFormat(format string) error {
-	return fmt.Errorf("format %q: use %s", format, FormatNames)
 }

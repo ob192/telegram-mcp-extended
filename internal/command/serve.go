@@ -1,8 +1,7 @@
-package main
+package command
 
 import (
 	"context"
-	"encoding/json"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -11,9 +10,7 @@ import (
 
 	"github.com/chaindead/telegram-mcp/internal/app"
 	"github.com/chaindead/telegram-mcp/internal/kernel"
-	"github.com/chaindead/telegram-mcp/internal/modules/chats"
-	"github.com/chaindead/telegram-mcp/internal/modules/messaging"
-	"github.com/chaindead/telegram-mcp/internal/modules/realtime"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/invopop/jsonschema"
 
 	mcp "github.com/metoro-io/mcp-golang"
@@ -66,7 +63,7 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if dryRun {
-		return dryRunCheck(accounts[defaultAccount])
+		return accounts[defaultAccount].DryRun(os.Getenv("TG_TEST_USERNAME"))
 	}
 
 	exposure, err := kernel.ParseExposure(cmd.String("exposed-tools"))
@@ -116,19 +113,19 @@ func serve(ctx context.Context, cmd *cli.Command) error {
 // openAccounts opens every account of a SQLite session database (or the one
 // account of a JSON session file).
 func openAccounts(cmd *cli.Command, appID int, appHash, sessionPath string) ([]string, map[string]*app.Account, error) {
-	if !kernel.IsSQLitePath(sessionPath) {
+	if !store.IsSQLitePath(sessionPath) {
 		a, err := app.Open(appID, appHash, sessionPath)
 		if err != nil {
 			return nil, nil, err
 		}
-		return []string{kernel.DefaultAccount}, map[string]*app.Account{kernel.DefaultAccount: a}, nil
+		return []string{store.DefaultAccount}, map[string]*app.Account{store.DefaultAccount: a}, nil
 	}
 
-	db, err := kernel.OpenSQLiteDB(sessionPath)
+	db, err := store.OpenSQLiteDB(sessionPath)
 	if err != nil {
 		return nil, nil, err
 	}
-	stored, err := kernel.AccountLabels(db)
+	stored, err := store.AccountLabels(db)
 	if err != nil {
 		return nil, nil, err
 	}
@@ -267,49 +264,12 @@ func configureAccount(cmd *cli.Command, acc *app.Account, label, sessionPath str
 		acc.Realtime.SetFeedFile(feedFile)
 		acc.Realtime.EnableEvents(int(cmd.Int("event-log-size")))
 		if accountBool(cmd, "event-feed", "TG_EVENT_FEED", label) {
-			if _, err := acc.Realtime.EnableIncomingFeed(realtime.EnableFeedArguments{}); err != nil {
+			if err := acc.EnableIncomingFeed(); err != nil {
 				return fmt.Errorf("incoming feed: %w", err)
 			}
 		}
 		log.Info().Str("account", label).Int("log_size", int(cmd.Int("event-log-size"))).Msg("Events enabled")
 	}
-	return nil
-}
-
-func dryRunCheck(acc *app.Account) error {
-	answer, err := acc.Account.GetMe(kernel.EmptyArguments{})
-	if err != nil {
-		return fmt.Errorf("get user: %w", err)
-	}
-
-	data, err := json.MarshalIndent(answer, "", "  ")
-	if err != nil {
-		return fmt.Errorf("marshal: %w", err)
-	}
-
-	log.Info().RawJSON("answer", data).Msg("Check GetMe: OK")
-
-	if acc.Kernel.IsBot() {
-		return nil // bots have no dialog list or history to read
-	}
-
-	answer, err = acc.Chats.GetDialogs(chats.DialogsArguments{Offset: "", OnlyUnread: true})
-	if err != nil {
-		return fmt.Errorf("get dialogs: %w", err)
-	}
-
-	log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetDialogs: OK")
-
-	// Dry run is read-only on purpose: it never sends, drafts or marks messages as read.
-	if name := os.Getenv("TG_TEST_USERNAME"); name != "" {
-		answer, err = acc.Messaging.GetHistory(messaging.HistoryArguments{Name: name})
-		if err != nil {
-			return fmt.Errorf("get history(%s): %w", name, err)
-		}
-
-		log.Info().RawJSON("answer", []byte(answer.Content[0].TextContent.Text)).Msg("Check GetHistory: OK")
-	}
-
 	return nil
 }
 

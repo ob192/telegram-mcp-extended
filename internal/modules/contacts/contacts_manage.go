@@ -11,7 +11,7 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Destructive contact tools (phase 3.3). Each needs confirm=true and is
+// Destructive contact tools. Each needs confirm=true and is
 // hidden by default.
 
 const maxContactsPerCall = 10

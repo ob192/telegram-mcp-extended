@@ -8,7 +8,8 @@ import (
 	"sync"
 	"time"
 
-	"github.com/chaindead/telegram-mcp/internal/platform/eventbus"
+	"github.com/chaindead/telegram-mcp/internal/contracts"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/telegram/updates"
 	"github.com/gotd/td/tg"
@@ -28,8 +29,10 @@ type Client struct {
 	storage telegram.SessionStorage
 	db      *sql.DB
 
-	// Bus carries events and queries between this account's modules.
-	Bus *eventbus.Bus
+	// Audit and Contacts are the APIs of the modules the kernel calls back
+	// into. internal/app sets them; nil means the module is not wired.
+	Audit    contracts.Audit
+	Contacts contracts.Contacts
 
 	Peers        *PeerCache
 	SendPolicy   SendPolicy
@@ -57,21 +60,21 @@ type Client struct {
 
 // New opens the default account of a session path (JSON file or SQLite).
 func New(appID int, appHash, sessionPath string) *Client {
-	storage, err := NewSessionStorage(sessionPath, DefaultAccount)
+	storage, err := store.NewSessionStorage(sessionPath, store.DefaultAccount)
 	if err != nil {
 		log.Fatal().Err(err).Str("session", sessionPath).Msg("Failed to open session storage")
 	}
 
 	var db *sql.DB
-	if s, ok := storage.(*SQLiteSession); ok {
+	if s, ok := storage.(*store.SQLiteSession); ok {
 		db = s.DB
 	}
-	return newClient(appID, appHash, storage, db, DefaultAccount)
+	return newClient(appID, appHash, storage, db, store.DefaultAccount)
 }
 
 // NewAccount returns the client of one account in a shared database.
 func NewAccount(appID int, appHash string, db *sql.DB, account string) *Client {
-	return newClient(appID, appHash, NewAccountSession(db, account), db, account)
+	return newClient(appID, appHash, store.NewAccountSession(db, account), db, account)
 }
 
 func newClient(appID int, appHash string, storage telegram.SessionStorage, db *sql.DB, account string) *Client {
@@ -96,7 +99,6 @@ func newClient(appID int, appHash string, storage telegram.SessionStorage, db *s
 		appHash:      appHash,
 		storage:      storage,
 		db:           db,
-		Bus:          eventbus.New(),
 		Peers:        peers,
 		Sends:        sends,
 		AccountLabel: account,

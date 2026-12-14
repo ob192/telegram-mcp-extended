@@ -6,8 +6,6 @@ import (
 	"strconv"
 	"strings"
 
-	"github.com/chaindead/telegram-mcp/internal/contracts"
-	"github.com/chaindead/telegram-mcp/internal/platform/eventbus"
 	"github.com/gotd/td/tg"
 	"github.com/pkg/errors"
 )
@@ -97,10 +95,9 @@ func (c *Client) ResolvePeerRaw(ctx context.Context, api *tg.Client, name string
 	}
 
 	// Local contact aliases; "@name" always means a username.
-	if !strings.HasPrefix(name, "@") {
-		a, err := eventbus.Ask[contracts.ResolveAlias, contracts.AliasTarget](ctx, c.Bus, contracts.ResolveAlias{Alias: name})
-		if err == nil && a.Found {
-			return c.ResolvePeerRaw(ctx, api, a.Chat)
+	if !strings.HasPrefix(name, "@") && c.Contacts != nil {
+		if chat, ok := c.Contacts.ResolveAlias(name); ok {
+			return c.ResolvePeerRaw(ctx, api, chat)
 		}
 	}
 

@@ -11,7 +11,6 @@ import (
 	"testing"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
-	"github.com/chaindead/telegram-mcp/internal/platform/eventbus"
 	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgmock"
 )
@@ -31,7 +30,6 @@ func NewMockClient(t *testing.T) (*kernel.Client, *tgmock.Mock) {
 		t.Fatal(err)
 	}
 	return &kernel.Client{
-		Bus:     eventbus.New(),
 		Peers:   peers,
 		Sends:   sends,
 		Lookups: kernel.NewLookupCap("username lookup", 30, 10),

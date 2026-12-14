@@ -1,19 +1,23 @@
 # Architecture
 
-The server is split into modules along the lines of domain-driven design. Each module owns one part of Telegram (chats, messages, contacts...) with its tools and its state. Modules never import each other; they talk over an event bus. What every module needs (the connection, name resolution, limits) lives in a shared kernel.
+The server is split into modules along the lines of domain-driven design. Each module owns one part of Telegram (chats, messages, contacts...) with its tools and its state. Modules never import each other: when one needs another, it calls that module's API, an interface in `internal/contracts`, and the composition root (`internal/app`) passes in the module that implements it. What every module needs (the connection, name resolution, limits) lives in a shared kernel.
 
 ```
-main (serve, auth, accounts)
-  └── internal/app                composition root: builds each account, merges tools
-        ├── internal/modules/*    one package per module, each embeds *kernel.Client
-        │     └── may import: kernel, contracts, platform/eventbus
-        ├── internal/kernel       shared kernel: connection, peers, resolve, policies, tool wrapper
-        │     └── may import: contracts, platform/eventbus
-        ├── internal/contracts    events and queries modules exchange (imports nothing of ours)
-        └── internal/platform/eventbus   the bus (imports nothing of ours)
+cmd/telegram-mcp               the binary: only calls internal/command
+cmd/devcheck                   developer tool: live read-only checks against an account
+internal/command               the command line (serve, auth, accounts); talks to internal/app
+  └── internal/app             composition root: builds each account, wires module APIs, merges tools
+        ├── internal/modules/*     one package per module, each embeds *kernel.Client
+        │     └── may import: kernel, contracts, platform/*
+        ├── internal/kernel        shared kernel: connection, peers, resolve, policies, tool wrapper
+        │     └── may import: contracts, platform/*
+        ├── internal/contracts     module APIs (interfaces and their types); imports nothing of ours
+        └── internal/platform/*    infrastructure with no Telegram logic
+              ├── store            SQLite sessions and per-account tables
+              └── markdown         Markdown to Telegram HTML
 ```
 
-`internal/app/layout_test.go` fails the build when an import breaks these rules.
+`internal/app/layout_test.go` fails the build when an import breaks these rules: a module importing another module, the kernel importing a module, the command line importing a module, and so on.
 
 ## Modules
 
@@ -31,7 +35,7 @@ main (serve, auth, accounts)
 
 Each module has the same shape:
 
-- `module.go`: the `Module` type (embeds `*kernel.Client`, holds the module's own state) and `New`.
+- `module.go`: the `Module` type (embeds `*kernel.Client`, holds the module's own state), `New`, and the `contracts` interfaces it implements (`var _ contracts.X = (*Module)(nil)`).
 - `tools.go`: `Tools()`, the module's tools with their tiers.
 - the handlers, one file per area.
 
@@ -45,27 +49,22 @@ Each module has the same shape:
 - the tool wrapper: `Tool`, tiers, the confirm gate, `TG_EXPOSED_TOOLS` filtering;
 - argument and response types used by several modules, and helpers for history, uploads and formatting.
 
-Code moves into the kernel only when a second module needs it. Code used by one module stays in that module.
+Code moves into the kernel only when a second module needs it. Code used by one module stays in that module (participant mapping, for example, lives in `modules/admin`).
 
-## Event bus
+## Module APIs
 
-`internal/platform/eventbus` has two kinds of message:
+A module offers something to the rest of the server only through an interface in `internal/contracts`. Callers hold the interface, never the module, and `internal/app` sets it when it builds the account. Calls are plain, typed, synchronous Go calls.
 
-- **Events**: a module publishes a fact, any number of modules subscribe. `eventbus.Publish` / `eventbus.Subscribe`.
-- **Queries**: a module asks, exactly one module answers. `eventbus.Ask` / `eventbus.Handle`. `Ask` returns `ErrNoHandler` when no module answers.
-
-Delivery is synchronous, in subscription order, so a tool call sees the effect of its events before it returns. A subscriber that panics is logged and skipped. Every account has its own bus (`kernel.Client.Bus`), so events never cross accounts.
-
-The messages are in `internal/contracts`:
-
-| Message | Kind | From | To |
+| API | Implemented by | Called by | What for |
 |---|---|---|---|
-| `ToolInvoked` | event | kernel tool wrapper, after each write or destructive call | audit |
-| `ResolveAlias` → `AliasTarget` | query | kernel, while resolving a chat name | contacts |
+| `contracts.Audit` | audit | kernel tool wrapper (`Client.Audit`), after each write or destructive call | the audit log |
+| `contracts.Contacts` | contacts | kernel name resolver (`Client.Contacts`), while resolving a chat name | local contact aliases |
+
+The kernel never fails a tool call because an API is missing (nil) or because the audit panics; it logs and goes on.
 
 ## Accounts
 
-`app.NewAccount` builds one account: its kernel client, its bus and all modules wired to that bus. With several accounts, `app.MultiAccountTools` merges their tools into one set with an `account` argument (see the README).
+`app.NewAccount` builds one account: its kernel client and all its modules, and sets the module APIs the kernel calls. `app.Account` also has the account-level operations the command line needs (`DryRun`, `EnableIncomingFeed`) and the login entry points (`app/login.go`), so `internal/command` never imports a module. With several accounts, `app.MultiAccountTools` merges their tools into one set with an `account` argument (see the README).
 
 ## Bot accounts
 
@@ -77,4 +76,5 @@ The `tg_bot_*` tools call the Bot API over HTTPS with the account's own bot toke
 
 - **A tool**: add the handler to its module and a `kernel.NewTool(c.Client, ...)` line to the module's `tools.go`.
 - **A module**: create `internal/modules/<name>` with `module.go` and `tools.go`, build it in `app.NewAccount` and add it to `Account.Tools`.
-- **Talking to another module**: add an event or query to `internal/contracts`, publish or ask it, and subscribe or handle it in the other module. Do not import the other module.
+- **Talking to another module**: add an interface (or a method on an existing one) to `internal/contracts`, implement it in the module that owns the data, give the caller a field of the interface type and set it in `app.NewAccount`. Do not import the other module.
+- **Infrastructure with no Telegram logic** (storage, formats): a package under `internal/platform`.

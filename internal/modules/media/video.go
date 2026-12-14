@@ -24,7 +24,7 @@ import (
 	"golang.org/x/image/draw"
 )
 
-// tg_view_video (phase 5.2): a few frames of a video, video note or GIF,
+// tg_view_video: a few frames of a video, video note or GIF,
 // taken with ffmpeg. The file goes to a temporary folder that is removed
 // afterwards; no speech is transcribed.
 

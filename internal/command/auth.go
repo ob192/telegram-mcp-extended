@@ -1,4 +1,4 @@
-package main
+package command
 
 import (
 	"context"
@@ -6,8 +6,7 @@ import (
 	"errors"
 	"fmt"
 
-	accountmod "github.com/chaindead/telegram-mcp/internal/modules/account"
-
+	"github.com/chaindead/telegram-mcp/internal/app"
 	"github.com/rs/zerolog/log"
 	"github.com/urfave/cli/v3"
 )
@@ -35,14 +34,14 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 
 	botToken := cmd.String("bot-token")
 	if cmd.Bool("bot") && botToken == "" {
-		t, err := accountmod.ReadBotToken()
+		t, err := app.ReadBotToken()
 		if err != nil {
 			return err
 		}
 		botToken = t
 	}
 	if botToken == "" {
-		if err := accountmod.RefuseUserLoginOverBot(sessionPath, account, newSession); err != nil {
+		if err := app.RefuseUserLoginOverBot(sessionPath, account, newSession); err != nil {
 			return err
 		}
 	}
@@ -50,13 +49,13 @@ func authCommand(_ context.Context, cmd *cli.Command) error {
 	var err error
 	switch {
 	case botToken != "":
-		err = accountmod.AuthBot(botToken, appID, apiHash, sessionPath, account, newSession)
+		err = app.LoginBot(botToken, appID, apiHash, sessionPath, account, newSession)
 	case cmd.Bool("qr"):
-		err = accountmod.AuthQR(appID, apiHash, sessionPath, account, pass, newSession)
+		err = app.LoginQR(appID, apiHash, sessionPath, account, pass, newSession)
 	case phone == "":
 		return fmt.Errorf("one of --phone, --qr or --bot is required")
 	default:
-		err = accountmod.Auth(phone, appID, apiHash, sessionPath, account, pass, newSession)
+		err = app.LoginPhone(phone, appID, apiHash, sessionPath, account, pass, newSession)
 	}
 	if err != nil {
 		log.Fatal().Err(err).Msg("Failed to authenticate with Telegram")

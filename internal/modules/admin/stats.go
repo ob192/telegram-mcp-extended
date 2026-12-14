@@ -105,7 +105,7 @@ func statsGraphs(v any) map[string]tg.StatsGraphClass {
 			continue
 		}
 		if g, ok := rv.Field(i).Interface().(tg.StatsGraphClass); ok && g != nil {
-			out[kernel.Snake(strings.TrimSuffix(name, "Graph"))] = g
+			out[Snake(strings.TrimSuffix(name, "Graph"))] = g
 		}
 	}
 	return out
@@ -117,7 +117,7 @@ func statsValues(v any) map[string]map[string]float64 {
 	rv := reflect.Indirect(reflect.ValueOf(v))
 	for i := 0; i < rv.NumField(); i++ {
 		if av, ok := rv.Field(i).Interface().(tg.StatsAbsValueAndPrev); ok {
-			out[kernel.Snake(rv.Type().Field(i).Name)] = map[string]float64{"current": av.Current, "previous": av.Previous}
+			out[Snake(rv.Type().Field(i).Name)] = map[string]float64{"current": av.Current, "previous": av.Previous}
 		}
 	}
 	return out
@@ -218,13 +218,13 @@ func (c *Module) GetChannelStats(args ChannelStatsArguments) (*mcp.ToolResponse,
 			c.Peers.Add(s.Users, nil)
 			e := kernel.NewEntities(s.Users, nil)
 			for _, p := range s.TopPosters {
-				rsp.TopPosters = append(rsp.TopPosters, map[string]any{"user": e.UserRef(p.UserID), "messages": p.Messages, "avg_chars": p.AvgChars})
+				rsp.TopPosters = append(rsp.TopPosters, map[string]any{"user": userRef(e, p.UserID), "messages": p.Messages, "avg_chars": p.AvgChars})
 			}
 			for _, a := range s.TopAdmins {
-				rsp.TopAdmins = append(rsp.TopAdmins, map[string]any{"user": e.UserRef(a.UserID), "deleted": a.Deleted, "kicked": a.Kicked, "banned": a.Banned})
+				rsp.TopAdmins = append(rsp.TopAdmins, map[string]any{"user": userRef(e, a.UserID), "deleted": a.Deleted, "kicked": a.Kicked, "banned": a.Banned})
 			}
 			for _, in := range s.TopInviters {
-				rsp.TopInviters = append(rsp.TopInviters, map[string]any{"user": e.UserRef(in.UserID), "invitations": in.Invitations})
+				rsp.TopInviters = append(rsp.TopInviters, map[string]any{"user": userRef(e, in.UserID), "invitations": in.Invitations})
 			}
 		}
 		rsp.PeriodFrom, rsp.PeriodTo = kernel.FormatTime(period.MinDate), kernel.FormatTime(period.MaxDate)

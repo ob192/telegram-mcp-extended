@@ -18,7 +18,7 @@ import (
 	"github.com/rs/zerolog/log"
 )
 
-// Bursts and the incoming feed (phase 4.2). Incoming private messages from
+// Bursts and the incoming feed. Incoming private messages from
 // people (not bots, not yourself) are grouped per chat into a "burst" until
 // the chat has been quiet for a while ("settled"). Only counts, ids and the
 // sender's name are kept, never text.

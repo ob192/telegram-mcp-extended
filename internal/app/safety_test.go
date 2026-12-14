@@ -4,7 +4,6 @@ import (
 	"testing"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
-	"github.com/chaindead/telegram-mcp/internal/platform/eventbus"
 )
 
 func TestExposure(t *testing.T) {
@@ -58,7 +57,7 @@ func TestExposure(t *testing.T) {
 }
 
 func TestToolsHaveTiers(t *testing.T) {
-	c, err := NewAccount(&kernel.Client{Bus: eventbus.New()})
+	c, err := NewAccount(&kernel.Client{})
 	if err != nil {
 		t.Fatal(err)
 	}

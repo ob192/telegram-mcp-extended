@@ -14,7 +14,7 @@ import (
 	mcp "github.com/metoro-io/mcp-golang"
 )
 
-// Messaging write tools (phase 2.1). Everything other people can see goes
+// Messaging write tools. Everything other people can see goes
 // through guardedAction, so it shares the send policy, the recipient check
 // and the hourly limit with tg_send_message.
 

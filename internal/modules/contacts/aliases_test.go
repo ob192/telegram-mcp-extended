@@ -7,6 +7,7 @@ import (
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
 	"github.com/chaindead/telegram-mcp/internal/kernel/kerneltest"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/tg"
 )
 
@@ -44,19 +45,19 @@ func TestAliases(t *testing.T) {
 }
 
 func TestAliasesPersist(t *testing.T) {
-	s, err := kernel.OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
+	s, err := store.OpenSQLiteSession(filepath.Join(t.TempDir(), "s.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer s.Close()
-	a, err := newAliasStore(s.DB, kernel.DefaultAccount)
+	a, err := newAliasStore(s.DB, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if err := a.Set(ContactAlias{Alias: "Boss", Chat: "usr[1:2]"}); err != nil {
 		t.Fatal(err)
 	}
-	b, err := newAliasStore(s.DB, kernel.DefaultAccount)
+	b, err := newAliasStore(s.DB, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}

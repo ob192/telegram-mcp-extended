@@ -10,6 +10,7 @@ import (
 	"strings"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/telegram/auth"
 	"github.com/gotd/td/tg"
@@ -18,11 +19,11 @@ import (
 )
 
 func Auth(phone string, appID int64, appHash string, sessionPath, account string, password string, newSession bool) error {
-	if err := kernel.ValidAccountLabel(account); err != nil {
+	if err := store.ValidAccountLabel(account); err != nil {
 		return err
 	}
 	if newSession {
-		if err := kernel.ResetSession(sessionPath, account); err != nil {
+		if err := store.ResetSession(sessionPath, account); err != nil {
 			return fmt.Errorf("reset session: %w", err)
 		}
 	}
@@ -32,7 +33,7 @@ func Auth(phone string, appID int64, appHash string, sessionPath, account string
 		return fmt.Errorf("mkdir(%s): %w", sessionDir, err)
 	}
 
-	storage, err := kernel.NewSessionStorage(sessionPath, account)
+	storage, err := store.NewSessionStorage(sessionPath, account)
 	if err != nil {
 		return fmt.Errorf("session storage: %w", err)
 	}

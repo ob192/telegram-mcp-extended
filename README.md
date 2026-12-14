@@ -398,7 +398,7 @@ macOS:
 ```bash
 git clone https://github.com/ob192/telegram-mcp-extended.git
 cd telegram-mcp-extended
-go build -o telegram-mcp .
+go build -o telegram-mcp ./cmd/telegram-mcp
 mkdir -p ~/.telegram-mcp
 mv telegram-mcp ~/.telegram-mcp/
 ```
@@ -408,7 +408,7 @@ Windows (PowerShell):
 ```powershell
 git clone https://github.com/ob192/telegram-mcp-extended.git
 cd telegram-mcp-extended
-go build -o telegram-mcp.exe .
+go build -o telegram-mcp.exe ./cmd/telegram-mcp
 New-Item -ItemType Directory -Force "$env:USERPROFILE\.telegram-mcp"
 Move-Item telegram-mcp.exe "$env:USERPROFILE\.telegram-mcp\"
 ```
@@ -549,7 +549,7 @@ Requirements: Go 1.24 or later.
 ```bash
 git clone https://github.com/ob192/telegram-mcp-extended.git
 cd telegram-mcp-extended
-go build -o telegram-mcp .
+go build -o telegram-mcp ./cmd/telegram-mcp
 ```
 
 Move `telegram-mcp` to a directory in your `PATH`, or use its full path in the client configuration.

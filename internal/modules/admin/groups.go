@@ -16,7 +16,7 @@ import (
 const maxParticipantsPage = 200
 
 // basicGroupParticipants reads the member list of a basic group.
-func (c *Module) basicGroupParticipants(ctx context.Context, api *tg.Client, chatID int64) ([]kernel.Participant, *kernel.Entities, error) {
+func (c *Module) basicGroupParticipants(ctx context.Context, api *tg.Client, chatID int64) ([]Participant, *kernel.Entities, error) {
 	full, err := api.MessagesGetFullChat(ctx, chatID)
 	if err != nil {
 		return nil, nil, fmt.Errorf("get full chat: %w", err)
@@ -31,9 +31,9 @@ func (c *Module) basicGroupParticipants(ctx context.Context, api *tg.Client, cha
 		return nil, nil, errors.New("the member list of this group is hidden from you")
 	}
 	e := kernel.NewEntities(full.Users, full.Chats)
-	out := make([]kernel.Participant, 0, len(parts.Participants))
+	out := make([]Participant, 0, len(parts.Participants))
 	for _, p := range parts.Participants {
-		out = append(out, e.ChatParticipant(p))
+		out = append(out, chatParticipant(e, p))
 	}
 	return out, e, nil
 }
@@ -48,7 +48,7 @@ func participantsError(err error) error {
 	return err
 }
 
-func matchParticipant(p kernel.Participant, q string) bool {
+func matchParticipant(p Participant, q string) bool {
 	q = strings.ToLower(strings.TrimPrefix(strings.TrimSpace(q), "@"))
 	return q == "" || strings.Contains(strings.ToLower(p.User.Title), q) || strings.Contains(strings.ToLower(p.User.Username), q)
 }
@@ -65,9 +65,9 @@ type ParticipantsArguments struct {
 }
 
 type ParticipantsResponse struct {
-	Results []kernel.Participant `json:"results"`
-	Total   int                  `json:"total"`
-	HasMore bool                 `json:"has_more,omitempty"`
+	Results []Participant `json:"results"`
+	Total   int           `json:"total"`
+	HasMore bool          `json:"has_more,omitempty"`
 }
 
 func participantsFilter(filter, q string) (tg.ChannelParticipantsFilterClass, error) {
@@ -91,7 +91,7 @@ func participantsFilter(filter, q string) (tg.ChannelParticipantsFilterClass, er
 }
 
 // basicKeep applies a filter to a basic group member locally.
-func basicKeep(filter string, p kernel.Participant, e *kernel.Entities) bool {
+func basicKeep(filter string, p Participant, e *kernel.Entities) bool {
 	switch strings.ToLower(strings.TrimSpace(filter)) {
 	case "admins":
 		return p.Role == "admin" || p.Role == "creator"
@@ -115,7 +115,7 @@ func (c *Module) GetParticipants(args ParticipantsArguments) (*mcp.ToolResponse,
 	limit := kernel.Clamp(args.Limit, 100, maxParticipantsPage)
 	offset := max(args.Offset, 0)
 
-	rsp := ParticipantsResponse{Results: []kernel.Participant{}}
+	rsp := ParticipantsResponse{Results: []Participant{}}
 	err = c.Do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		peer, err := c.ResolvePeer(ctx, api, args.Chat)
 		if err != nil {
@@ -132,7 +132,7 @@ func (c *Module) GetParticipants(args ParticipantsArguments) (*mcp.ToolResponse,
 			if err != nil {
 				return err
 			}
-			var kept []kernel.Participant
+			var kept []Participant
 			for _, pt := range all {
 				if basicKeep(args.Filter, pt, e) && matchParticipant(pt, args.Query) && visible(kernel.PeerKindUser, pt.User.ChatID) {
 					kept = append(kept, pt)
@@ -157,7 +157,7 @@ func (c *Module) GetParticipants(args ParticipantsArguments) (*mcp.ToolResponse,
 			c.Peers.Add(res.Users, res.Chats)
 			e := kernel.NewEntities(res.Users, res.Chats)
 			for _, pc := range res.Participants {
-				pt, _ := e.ChannelParticipant(pc)
+				pt, _ := channelParticipant(e, pc)
 				if kind, id := peerKindIDFromRef(pt.User); !visible(kind, id) {
 					continue
 				}
@@ -226,7 +226,7 @@ type MemberStatusArguments struct {
 
 // GetMemberAdminStatus returns one member's role, rank and rights.
 func (c *Module) GetMemberAdminStatus(args MemberStatusArguments) (*mcp.ToolResponse, error) {
-	var rsp kernel.Participant
+	var rsp Participant
 	err := c.Do(func(ctx context.Context, _ *telegram.Client, api *tg.Client) error {
 		peer, err := c.ResolvePeer(ctx, api, args.Chat)
 		if err != nil {
@@ -257,20 +257,20 @@ func (c *Module) GetMemberAdminStatus(args MemberStatusArguments) (*mcp.ToolResp
 					return nil
 				}
 			}
-			rsp = kernel.Participant{Role: "not-participant"}
+			rsp = Participant{Role: "not-participant"}
 			return nil
 		case *tg.InputPeerChannel:
 			ch := &tg.InputChannel{ChannelID: p.ChannelID, AccessHash: p.AccessHash}
 			res, err := api.ChannelsGetParticipant(ctx, &tg.ChannelsGetParticipantRequest{Channel: ch, Participant: user})
 			if tgerr.Is(err, "USER_NOT_PARTICIPANT", "PARTICIPANT_ID_INVALID") {
-				rsp = kernel.Participant{Role: "not-participant"}
+				rsp = Participant{Role: "not-participant"}
 				return nil
 			}
 			if err != nil {
 				return fmt.Errorf("get participant: %w", participantsError(err))
 			}
 			c.Peers.Add(res.Users, res.Chats)
-			rsp, _ = kernel.NewEntities(res.Users, res.Chats).ChannelParticipant(res.Participant)
+			rsp, _ = channelParticipant(kernel.NewEntities(res.Users, res.Chats), res.Participant)
 			return nil
 		}
 		return errors.New("membership exists only in groups and channels")
@@ -326,10 +326,10 @@ func (c *Module) GetRecentActions(args RecentActionsArguments) (*mcp.ToolRespons
 		c.Peers.Add(res.Users, res.Chats)
 		e := kernel.NewEntities(res.Users, res.Chats)
 		for _, ev := range res.Events {
-			action := kernel.Snake(strings.TrimPrefix(ev.Action.TypeName(), actionPrefix))
+			action := Snake(strings.TrimPrefix(ev.Action.TypeName(), actionPrefix))
 			rsp.Results = append(rsp.Results, AdminEvent{
-				ID: ev.ID, Date: kernel.FormatTime(ev.Date), Admin: e.UserRef(ev.UserID),
-				Action: action, Details: e.EventDetails(ev.Action),
+				ID: ev.ID, Date: kernel.FormatTime(ev.Date), Admin: userRef(e, ev.UserID),
+				Action: action, Details: eventDetails(e, ev.Action),
 			})
 		}
 		if len(res.Events) == limit {

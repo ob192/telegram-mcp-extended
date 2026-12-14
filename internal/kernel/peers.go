@@ -7,6 +7,7 @@ import (
 	"strings"
 	"sync"
 
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/tg"
 	"github.com/rs/zerolog/log"
 )
@@ -80,7 +81,7 @@ func NewPeerCache(db *sql.DB, account string) (*PeerCache, error) {
 	if db == nil {
 		return p, nil
 	}
-	if err := EnsureAccountTables(db); err != nil {
+	if err := store.EnsureAccountTables(db); err != nil {
 		return nil, err
 	}
 

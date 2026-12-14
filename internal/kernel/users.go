@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/telegram"
 	"github.com/gotd/td/tg"
 )
@@ -27,7 +28,7 @@ type AccountInfo struct {
 // Label returns the account label of this client.
 func (c *Client) Label() string {
 	if c.AccountLabel == "" {
-		return DefaultAccount
+		return store.DefaultAccount
 	}
 	return c.AccountLabel
 }

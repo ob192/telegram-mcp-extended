@@ -10,6 +10,7 @@ import (
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
 	"github.com/chaindead/telegram-mcp/internal/kernel/kerneltest"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/tg"
 	"github.com/gotd/td/tgerr"
 )
@@ -165,7 +166,7 @@ func TestPhoneCapPersistsAndLimitsPerDay(t *testing.T) {
 
 	// Loading on restart uses the real clock, so the test starts now.
 	now := time.Now().Truncate(time.Second)
-	p, err := newPhoneCap(db, kernel.DefaultAccount, 2)
+	p, err := newPhoneCap(db, store.DefaultAccount, 2)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -179,7 +180,7 @@ func TestPhoneCapPersistsAndLimitsPerDay(t *testing.T) {
 	}
 
 	// A restart reloads the attempts of the last 24 hours.
-	p2, err := newPhoneCap(db, kernel.DefaultAccount, 2)
+	p2, err := newPhoneCap(db, store.DefaultAccount, 2)
 	if err != nil {
 		t.Fatal(err)
 	}

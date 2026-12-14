@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/rs/zerolog/log"
 )
 
@@ -38,7 +38,7 @@ func newAuditLog(db *sql.DB, account string) (*AuditLog, error) {
 	if db == nil {
 		return a, nil
 	}
-	if err := kernel.EnsureAccountTables(db); err != nil {
+	if err := store.EnsureAccountTables(db); err != nil {
 		return nil, err
 	}
 

@@ -1,12 +1,10 @@
-package kernel
+package markdown
 
 import (
 	"testing"
-
-	"github.com/gotd/td/tg"
 )
 
-func TestMarkdownToHTML(t *testing.T) {
+func TestToHTML(t *testing.T) {
 	cases := []struct{ in, want string }{
 		{"**bold** and __also__", "<b>bold</b> and <b>also</b>"},
 		{"*it* and _it_", "<i>it</i> and <i>it</i>"},
@@ -23,22 +21,8 @@ func TestMarkdownToHTML(t *testing.T) {
 		{"_a_ _b_", "<i>a</i> <i>b</i>"},
 	}
 	for _, tc := range cases {
-		if got := MarkdownToHTML(tc.in); got != tc.want {
+		if got := ToHTML(tc.in); got != tc.want {
 			t.Errorf("%q:\n got %q\nwant %q", tc.in, got, tc.want)
 		}
-	}
-}
-
-func TestFormatTextMarkdown(t *testing.T) {
-	c := &Client{}
-	text, ents, err := c.FormatText("**Sale** today, [see](https://ex.com)", "markdown")
-	if err != nil {
-		t.Fatal(err)
-	}
-	if text != "Sale today, see" || len(ents) != 2 {
-		t.Fatalf("%q %v", text, ents)
-	}
-	if _, ok := ents[0].(*tg.MessageEntityBold); !ok {
-		t.Fatalf("bold: %#v", ents[0])
 	}
 }

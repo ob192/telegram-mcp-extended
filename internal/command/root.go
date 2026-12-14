@@ -1,4 +1,4 @@
-package main
+package command
 
 import (
 	"context"
@@ -14,7 +14,8 @@ const (
 	dir = ".telegram-mcp"
 )
 
-func main() {
+// Run sets up logging and runs the telegram-mcp command line with args.
+func Run(ctx context.Context, args []string) error {
 	zerolog.TimeFieldFormat = zerolog.TimeFormatUnix
 	log.Logger = log.Output(zerolog.ConsoleWriter{Out: os.Stderr})
 
@@ -236,7 +237,5 @@ func main() {
 		Action: serve,
 	}
 
-	if err := app.Run(context.Background(), os.Args); err != nil {
-		log.Fatal().Msg(err.Error())
-	}
+	return app.Run(ctx, args)
 }

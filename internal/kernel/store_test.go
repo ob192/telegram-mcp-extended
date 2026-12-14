@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/session"
 	"github.com/gotd/td/tg"
 )
@@ -35,7 +36,7 @@ func TestMigrateOldDatabase(t *testing.T) {
 	}
 	_ = old.Close()
 
-	db, err := OpenSQLiteDB(path)
+	db, err := store.OpenSQLiteDB(path)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -44,11 +45,11 @@ func TestMigrateOldDatabase(t *testing.T) {
 		t.Fatalf("backup before migration: %v", err)
 	}
 	// Opening twice must not migrate again.
-	if err := EnsureAccountTables(db); err != nil {
+	if err := store.EnsureAccountTables(db); err != nil {
 		t.Fatal(err)
 	}
 
-	peers, err := NewPeerCache(db, DefaultAccount)
+	peers, err := NewPeerCache(db, store.DefaultAccount)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -62,21 +63,21 @@ func TestMigrateOldDatabase(t *testing.T) {
 	if err := db.QueryRow(`SELECT COUNT(*) FROM phone_lookups WHERE account = 'default'`).Scan(&n); err != nil || n != 1 {
 		t.Fatalf("phone lookups: %d %v", n, err)
 	}
-	if labels, _ := AccountLabels(db); len(labels) != 1 || labels[0] != DefaultAccount {
+	if labels, _ := store.AccountLabels(db); len(labels) != 1 || labels[0] != store.DefaultAccount {
 		t.Fatalf("labels: %v", labels)
 	}
 }
 
 // Two accounts in one database never see each other's session or peers.
 func TestAccountsAreSeparate(t *testing.T) {
-	db, err := OpenSQLiteDB(filepath.Join(t.TempDir(), "s.db"))
+	db, err := store.OpenSQLiteDB(filepath.Join(t.TempDir(), "s.db"))
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer db.Close()
 	ctx := context.Background()
 
-	main, biz := NewAccountSession(db, "main"), NewAccountSession(db, "business")
+	main, biz := store.NewAccountSession(db, "main"), store.NewAccountSession(db, "business")
 	if err := main.StoreSession(ctx, []byte("A")); err != nil {
 		t.Fatal(err)
 	}
@@ -100,10 +101,10 @@ func TestAccountsAreSeparate(t *testing.T) {
 		t.Fatalf("main must keep its own access hash: %+v", p)
 	}
 
-	if err := RenameAccount(db, "main", "business"); err == nil {
+	if err := store.RenameAccount(db, "main", "business"); err == nil {
 		t.Fatal("rename onto an existing account must fail")
 	}
-	if err := RenameAccount(db, "main", "personal"); err != nil {
+	if err := store.RenameAccount(db, "main", "personal"); err != nil {
 		t.Fatal(err)
 	}
 	pp, _ := NewPeerCache(db, "personal")
@@ -111,28 +112,15 @@ func TestAccountsAreSeparate(t *testing.T) {
 		t.Fatalf("rename must move peers: %+v", p)
 	}
 
-	if err := DeleteAccountData(db, "business"); err != nil {
+	if err := store.DeleteAccountData(db, "business"); err != nil {
 		t.Fatal(err)
 	}
-	labels, _ := AccountLabels(db)
+	labels, _ := store.AccountLabels(db)
 	if len(labels) != 1 || labels[0] != "personal" {
 		t.Fatalf("labels after delete: %v", labels)
 	}
 	pb2, _ := NewPeerCache(db, "business")
 	if _, ok := pb2.ByUsername("ann"); ok {
 		t.Fatal("deleted account must leave no peers")
-	}
-}
-
-func TestValidAccountLabel(t *testing.T) {
-	for _, ok := range []string{"default", "business", "shop-2", "a_b"} {
-		if ValidAccountLabel(ok) != nil {
-			t.Errorf("%q must be valid", ok)
-		}
-	}
-	for _, bad := range []string{"", "Business", "-x", "a b", "x;drop"} {
-		if ValidAccountLabel(bad) == nil {
-			t.Errorf("%q must be refused", bad)
-		}
 	}
 }

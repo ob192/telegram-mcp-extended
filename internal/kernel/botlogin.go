@@ -11,6 +11,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/tg"
 )
 
@@ -41,7 +42,7 @@ func BotTokenID(token string) (int64, error) {
 
 // SaveBotLogin records that an account is a bot.
 func SaveBotLogin(db *sql.DB, account string, b BotLogin) error {
-	if err := EnsureAccountTables(db); err != nil {
+	if err := store.EnsureAccountTables(db); err != nil {
 		return err
 	}
 	_, err := db.Exec(`INSERT INTO bot_logins (account, bot_id, username, token, added_at) VALUES (?, ?, ?, ?, unixepoch())

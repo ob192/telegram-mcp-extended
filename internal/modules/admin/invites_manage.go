@@ -48,12 +48,12 @@ func inviteInfo(e *kernel.Entities, inv tg.ExportedChatInviteClass) (InviteLinkI
 		return InviteLinkInfo{}, false
 	}
 	info := InviteLinkInfo{
-		Link: v.Link, Title: v.Title, Created: kernel.DateOrEmpty(v.Date), Expires: kernel.DateOrEmpty(v.ExpireDate),
+		Link: v.Link, Title: v.Title, Created: DateOrEmpty(v.Date), Expires: DateOrEmpty(v.ExpireDate),
 		UsageLimit: v.UsageLimit, Joined: v.Usage, Pending: v.Requested,
 		RequestNeeded: v.RequestNeeded, Revoked: v.Revoked, Permanent: v.Permanent,
 	}
 	if v.AdminID != 0 {
-		ref := e.UserRef(v.AdminID)
+		ref := userRef(e, v.AdminID)
 		info.Creator = &ref
 	}
 	return info, true
@@ -333,9 +333,9 @@ func (c *Module) importers(args InviteMembersArguments, requested bool) (*mcp.To
 		e := kernel.NewEntities(res.Users, nil)
 		rsp.Total = res.Count
 		for _, imp := range res.Importers {
-			m := InviteMember{User: e.UserRef(imp.UserID), Date: kernel.FormatTime(imp.Date), About: kernel.Truncate(imp.About, 300), Chatlist: imp.ViaChatlist}
+			m := InviteMember{User: userRef(e, imp.UserID), Date: kernel.FormatTime(imp.Date), About: kernel.Truncate(imp.About, 300), Chatlist: imp.ViaChatlist}
 			if imp.ApprovedBy != 0 {
-				ref := e.UserRef(imp.ApprovedBy)
+				ref := userRef(e, imp.ApprovedBy)
 				m.ApprovedBy = &ref
 			}
 			rsp.Results = append(rsp.Results, m)

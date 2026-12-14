@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/platform/markdown"
 )
 
 // botFor picks the bot under a timeout (getMe may run once per token).
@@ -136,7 +137,7 @@ func botText(text, format string) (string, string, error) {
 	case "", "plain":
 		return text, "", nil
 	case "markdown", "md":
-		return kernel.MarkdownToHTML(text), "HTML", nil
+		return markdown.ToHTML(text), "HTML", nil
 	case "html":
 		return text, "HTML", nil
 	case "markdownv2":

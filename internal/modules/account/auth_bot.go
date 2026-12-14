@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/chaindead/telegram-mcp/internal/kernel"
+	"github.com/chaindead/telegram-mcp/internal/platform/store"
 	"github.com/gotd/td/telegram"
 	"github.com/rs/zerolog/log"
 	"golang.org/x/term"
@@ -18,10 +19,10 @@ import (
 // then runs as the bot: the tools a bot may use work as before, and the Bot
 // API tools use this token. The token is never logged.
 func AuthBot(token string, appID int64, appHash string, sessionPath, account string, newSession bool) error {
-	if err := kernel.ValidAccountLabel(account); err != nil {
+	if err := store.ValidAccountLabel(account); err != nil {
 		return err
 	}
-	if !kernel.IsSQLitePath(sessionPath) {
+	if !store.IsSQLitePath(sessionPath) {
 		return fmt.Errorf("bot accounts need a SQLite session database: set TG_SESSION_PATH to a .db file (now %s)", filepath.Base(sessionPath))
 	}
 	token = strings.TrimSpace(token)
@@ -30,7 +31,7 @@ func AuthBot(token string, appID int64, appHash string, sessionPath, account str
 		return err
 	}
 	if newSession {
-		if err := kernel.ResetSession(sessionPath, account); err != nil {
+		if err := store.ResetSession(sessionPath, account); err != nil {
 			return fmt.Errorf("reset session: %w", err)
 		}
 	}
@@ -38,11 +39,11 @@ func AuthBot(token string, appID int64, appHash string, sessionPath, account str
 		return fmt.Errorf("mkdir: %w", err)
 	}
 
-	storage, err := kernel.NewSessionStorage(sessionPath, account)
+	storage, err := store.NewSessionStorage(sessionPath, account)
 	if err != nil {
 		return fmt.Errorf("session storage: %w", err)
 	}
-	session, ok := storage.(*kernel.SQLiteSession)
+	session, ok := storage.(*store.SQLiteSession)
 	if !ok {
 		return errors.New("bot accounts need a SQLite session database")
 	}
@@ -96,13 +97,13 @@ func ReadBotToken() (string, error) {
 // RefuseUserLoginOverBot stops a phone or QR login from reusing the session
 // of a bot account, which would mix the two.
 func RefuseUserLoginOverBot(sessionPath, account string, newSession bool) error {
-	if newSession || !kernel.IsSQLitePath(sessionPath) {
+	if newSession || !store.IsSQLitePath(sessionPath) {
 		return nil
 	}
 	if _, err := os.Stat(sessionPath); err != nil {
 		return nil
 	}
-	db, err := kernel.OpenSQLiteDB(sessionPath)
+	db, err := store.OpenSQLiteDB(sessionPath)
 	if err != nil {
 		return err
 	}
