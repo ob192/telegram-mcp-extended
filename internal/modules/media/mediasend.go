@@ -70,12 +70,22 @@ func mimeOf(name string) string {
 	return "application/octet-stream"
 }
 
-// buildMedia turns an uploaded file into the media to send.
-func buildMedia(f tg.InputFileClass, name, kind string) (tg.InputMediaClass, error) {
+// videoAttr describes a video with the size and length probed from the
+// local file; without them clients guess the shape and stretch the player.
+func videoAttr(info kernel.MediaInfo) *tg.DocumentAttributeVideo {
+	return &tg.DocumentAttributeVideo{SupportsStreaming: true, W: info.W, H: info.H, Duration: info.Duration}
+}
+
+// buildMedia turns an uploaded file into the media to send. info holds
+// what kernel.ProbeMedia read from the local file.
+func buildMedia(f tg.InputFileClass, name, kind string, info kernel.MediaInfo) (tg.InputMediaClass, error) {
 	ext := strings.ToLower(filepath.Ext(name))
 	mt := mimeOf(name)
 	doc := &tg.InputMediaUploadedDocument{File: f, MimeType: mt,
 		Attributes: []tg.DocumentAttributeClass{&tg.DocumentAttributeFilename{FileName: name}}}
+	if strings.HasPrefix(mt, "image/") && info.W > 0 && info.H > 0 {
+		doc.Attributes = append(doc.Attributes, &tg.DocumentAttributeImageSize{W: info.W, H: info.H})
+	}
 
 	switch kind {
 	case "", kindAuto:
@@ -83,13 +93,16 @@ func buildMedia(f tg.InputFileClass, name, kind string) (tg.InputMediaClass, err
 		case ext == ".jpg" || ext == ".jpeg" || ext == ".png":
 			return &tg.InputMediaUploadedPhoto{File: f}, nil
 		case strings.HasPrefix(mt, "video/"):
-			doc.Attributes = append(doc.Attributes, &tg.DocumentAttributeVideo{SupportsStreaming: true})
+			doc.Attributes = append(doc.Attributes, videoAttr(info))
 		case strings.HasPrefix(mt, "audio/"):
 			doc.Attributes = append(doc.Attributes, &tg.DocumentAttributeAudio{})
 		}
 		return doc, nil
 	case kindDocument:
 		doc.ForceFile = true
+		if strings.HasPrefix(mt, "video/") && info.W > 0 {
+			doc.Attributes = append(doc.Attributes, videoAttr(info))
+		}
 		return doc, nil
 	case kindVoice:
 		if mt != "audio/ogg" {
@@ -100,7 +113,10 @@ func buildMedia(f tg.InputFileClass, name, kind string) (tg.InputMediaClass, err
 	case kindGIF:
 		switch ext {
 		case ".mp4":
-			doc.Attributes = append(doc.Attributes, &tg.DocumentAttributeAnimated{}, &tg.DocumentAttributeVideo{})
+			v := videoAttr(info)
+			v.SupportsStreaming, v.Nosound = false, true
+			doc.Attributes = append(doc.Attributes, &tg.DocumentAttributeAnimated{}, v)
+			doc.NosoundVideo = true
 		case ".gif":
 			doc.Attributes = append(doc.Attributes, &tg.DocumentAttributeAnimated{})
 		default:
@@ -174,7 +190,7 @@ func (c *Module) sendMedia(chat, file, kind string, post mediaPost) (*mcp.ToolRe
 			if err != nil {
 				return 0, fmt.Errorf("upload: %w", err)
 			}
-			media, err := buildMedia(up, uf.Name, kind)
+			media, err := buildMedia(up, uf.Name, kind, kernel.ProbeMedia(ctx, uf.Path, mimeOf(uf.Name)))
 			if err != nil {
 				return 0, err
 			}
@@ -414,7 +430,7 @@ func (c *Module) SendAlbum(args SendAlbumArguments) (*mcp.ToolResponse, error) {
 				if err != nil {
 					return 0, fmt.Errorf("upload %s: %w", uf.Name, err)
 				}
-				media, err := buildMedia(f, uf.Name, kindAuto)
+				media, err := buildMedia(f, uf.Name, kindAuto, kernel.ProbeMedia(ctx, uf.Path, mimeOf(uf.Name)))
 				if err != nil {
 					return 0, err
 				}
@@ -497,7 +513,7 @@ func (c *Module) EditMessageMedia(args EditMediaArguments) (*mcp.ToolResponse, e
 			if err != nil {
 				return 0, fmt.Errorf("upload: %w", err)
 			}
-			media, err := buildMedia(f, uf.Name, kindAuto)
+			media, err := buildMedia(f, uf.Name, kindAuto, kernel.ProbeMedia(ctx, uf.Path, mimeOf(uf.Name)))
 			if err != nil {
 				return 0, err
 			}

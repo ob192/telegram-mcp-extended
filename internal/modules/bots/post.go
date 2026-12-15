@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"math"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -258,6 +259,7 @@ func (c *Module) SendMedia(args BotSendMediaArguments) (*mcp.ToolResponse, error
 	var files map[string]kernel.UploadFile
 	if src.file != nil {
 		files = map[string]kernel.UploadFile{typ: *src.file}
+		videoShape(params, typ, *src.file)
 	} else {
 		params[typ] = src.value
 	}
@@ -276,6 +278,25 @@ func (c *Module) SendMedia(args BotSendMediaArguments) (*mcp.ToolResponse, error
 		return nil, err
 	}
 	return kernel.JSONResponse(postResponse(b, msg))
+}
+
+// videoShape adds a local video's size and length, which the Bot API does
+// not work out itself: without them the player is drawn with the wrong shape.
+func videoShape(params map[string]any, typ string, f kernel.UploadFile) {
+	if typ != "video" && typ != "animation" {
+		return
+	}
+	mt := "video/" + strings.TrimPrefix(strings.ToLower(filepath.Ext(f.Name)), ".")
+	if strings.EqualFold(filepath.Ext(f.Name), ".gif") {
+		return
+	}
+	info := kernel.ProbeMedia(context.Background(), f.Path, mt)
+	if info.W > 0 && info.H > 0 {
+		params["width"], params["height"] = info.W, info.H
+	}
+	if d := int(math.Round(info.Duration)); d > 0 {
+		params["duration"] = d
+	}
 }
 
 // send uses multipart when there are files to upload, with a longer timeout.
@@ -342,6 +363,7 @@ func (c *Module) SendAlbum(args BotSendAlbumArguments) (*mcp.ToolResponse, error
 			field := "file" + strconv.Itoa(i)
 			files[field] = *src.file
 			m["media"] = "attach://" + field
+			videoShape(m, typ, *src.file)
 		} else {
 			m["media"] = src.value
 		}
