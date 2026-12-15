@@ -82,7 +82,7 @@ func (c *Client) UploadPath(name string) (UploadFile, error) {
 }
 
 func NewUploader(api *tg.Client) *uploader.Uploader {
-	return uploader.NewUploader(api).WithPartSize(uploader.MaximumPartSize).WithThreads(4)
+	return uploader.NewUploader(newRetryParts(api)).WithPartSize(uploader.MaximumPartSize).WithThreads(4)
 }
 
 // minUploadSpeed is the slowest upload UploadTimeout allows for: well below
