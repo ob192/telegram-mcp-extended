@@ -52,28 +52,38 @@ func TestUploadPathStaysInFolder(t *testing.T) {
 
 func TestBuildMedia(t *testing.T) {
 	f := &tg.InputFile{ID: 1, Parts: 1, Name: "x"}
-	if m, _ := buildMedia(f, "a.JPG", kindAuto); m.TypeID() != tg.InputMediaUploadedPhotoTypeID {
+	if m, _ := buildMedia(f, "a.JPG", kindAuto, kernel.MediaInfo{}); m.TypeID() != tg.InputMediaUploadedPhotoTypeID {
 		t.Errorf("jpg: %T", m)
 	}
-	m, _ := buildMedia(f, "a.jpg", kindDocument)
+	m, _ := buildMedia(f, "a.jpg", kindDocument, kernel.MediaInfo{})
 	if d, ok := m.(*tg.InputMediaUploadedDocument); !ok || !d.ForceFile || d.MimeType != "image/jpeg" {
 		t.Errorf("as document: %#v", m)
 	}
-	m, _ = buildMedia(f, "clip.mp4", kindAuto)
-	if d := m.(*tg.InputMediaUploadedDocument); len(d.Attributes) != 2 || d.Attributes[1].TypeID() != tg.DocumentAttributeVideoTypeID {
+	m, _ = buildMedia(f, "clip.mp4", kindAuto, kernel.MediaInfo{W: 1080, H: 1920, Duration: 7.5})
+	if d := m.(*tg.InputMediaUploadedDocument); len(d.Attributes) != 2 {
 		t.Errorf("video: %#v", d.Attributes)
+	} else if v, ok := d.Attributes[1].(*tg.DocumentAttributeVideo); !ok || v.W != 1080 || v.H != 1920 || v.Duration != 7.5 || !v.SupportsStreaming {
+		t.Errorf("video attribute: %#v", d.Attributes[1])
 	}
-	m, _ = buildMedia(f, "v.ogg", kindVoice)
+	m, _ = buildMedia(f, "a.webp", kindDocument, kernel.MediaInfo{W: 40, H: 20})
+	if d := m.(*tg.InputMediaUploadedDocument); len(d.Attributes) != 2 || d.Attributes[1].(*tg.DocumentAttributeImageSize).W != 40 {
+		t.Errorf("image size: %#v", d.Attributes)
+	}
+	m, _ = buildMedia(f, "loop.mp4", kindGIF, kernel.MediaInfo{W: 200, H: 100, Duration: 2})
+	if d := m.(*tg.InputMediaUploadedDocument); !d.NosoundVideo || d.Attributes[2].(*tg.DocumentAttributeVideo).W != 200 {
+		t.Errorf("gif: %#v", d)
+	}
+	m, _ = buildMedia(f, "v.ogg", kindVoice, kernel.MediaInfo{})
 	if a, ok := m.(*tg.InputMediaUploadedDocument).Attributes[0].(*tg.DocumentAttributeAudio); !ok || !a.Voice {
 		t.Error("voice attribute missing")
 	}
-	if _, err := buildMedia(f, "v.mp3", kindVoice); err == nil {
+	if _, err := buildMedia(f, "v.mp3", kindVoice, kernel.MediaInfo{}); err == nil {
 		t.Error("mp3 voice must fail")
 	}
-	if _, err := buildMedia(f, "a.png", kindGIF); err == nil {
+	if _, err := buildMedia(f, "a.png", kindGIF, kernel.MediaInfo{}); err == nil {
 		t.Error("png gif must fail")
 	}
-	if _, err := buildMedia(f, "a.png", kindSticker); err == nil {
+	if _, err := buildMedia(f, "a.png", kindSticker, kernel.MediaInfo{}); err == nil {
 		t.Error("png sticker must fail")
 	}
 }
